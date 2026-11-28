@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fit Cube – Move the cubes. Fill the grid.</title>
+  <meta name="description" content="A relaxing 3D puzzle game. Move the cubes, fit them into the grid and beat the clock. Free on Google Play.">
+  <meta property="og:title" content="Fit Cube">
+  <meta property="og:description" content="Move the cubes. Fill the grid. Beat the clock.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧊%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #101a33;
+      --night-2: #17254a;
+      --slate: #2b3a5c;
+      --ice: #7fd4ff;
+      --mint: #6ee7b7;
+      --amber: #ffc15e;
+      --chalk: #f4f7ff;
+      --muted: #b4c0dd;
+      --display: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+      --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0 }
+    html { scroll-behavior: smooth }
+    body { background: var(--night); color: var(--chalk); font: 400 1.0625rem/1.6 var(--body); -webkit-font-smoothing: antialiased }
+    a { color: inherit }
+    :focus-visible { outline: 3px solid var(--ice); outline-offset: 3px }
+    .wrap { width: min(1080px, 100% - 2.5rem); margin-inline: auto }
+
+    /* HERO */
+    .hero { position: relative; min-height: 100svh; display: grid; align-items: center; overflow: hidden; isolation: isolate; padding: max(5.5rem, env(safe-area-inset-top)) 0 max(3rem, env(safe-area-inset-bottom)) }
+    .hero-bg { position: absolute; inset: 0; z-index: -2; background: radial-gradient(60% 50% at 78% 45%, #26407a 0%, transparent 70%), linear-gradient(180deg, var(--night-2), var(--night)) }
+    .hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2 }
+    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(16, 26, 51, .6) 0%, rgba(16, 26, 51, .45) 45%, rgba(16, 26, 51, .92) 100%) }
+    .hero .wrap { display: grid; gap: 1rem; align-items: center }
+    .brand { position: absolute; top: max(1.25rem, env(safe-area-inset-top)); left: 0; right: 0 }
+    .brand .wrap { display: flex; justify-content: space-between; align-items: center }
+    .brand b { font: 600 1.5rem var(--display) }
+    .brand a { font-weight: 800; font-size: .95rem; text-decoration: none; border-bottom: 2px solid var(--amber) }
+    h1 { font: 600 clamp(3rem, 9vw, 5.75rem)/.95 var(--display); text-wrap: balance; max-width: 10ch; text-shadow: 0 4px 0 rgba(16, 26, 51, .6) }
+    .lede { max-width: 30rem; margin: 1.25rem 0 1.75rem; font-size: 1.2rem }
+    .btn {
+      display: inline-flex; align-items: center; padding: .95rem 1.7rem; border-radius: 999px;
+      background: var(--amber); color: #2a1a02; font: 800 1.05rem var(--body); text-decoration: none;
+      box-shadow: 0 6px 0 #b36a10; transition: transform .12s, box-shadow .12s
+    }
+    .btn:hover { transform: translateY(2px); box-shadow: 0 4px 0 #b36a10 }
+    .btn:active { transform: translateY(6px); box-shadow: 0 0 0 #b36a10 }
+    .hero small { display: block; margin-top: 1rem; color: var(--muted); font-size: .9rem }
+
+    /* ISOMETRIC BOARD (decorative) */
+    .stage { --s: clamp(44px, 10vw, 74px); --h: calc(var(--s) * .7); height: calc(var(--s) * 6.5); display: grid; place-items: center; order: -1 }
+    .board { display: grid; grid-template-columns: repeat(4, var(--s)); gap: 6px; transform: rotateX(58deg) rotateZ(45deg); transform-style: preserve-3d }
+    .tile { width: var(--s); height: var(--s); background: var(--slate); border-radius: 6px; position: relative; transform-style: preserve-3d }
+    .tile.t { background: transparent; outline: 2px dashed rgba(255, 255, 255, .45); outline-offset: -2px }
+    .c {
+      position: absolute; inset: 0; border-radius: 5px; background: var(--top); transform-style: preserve-3d;
+      transform: translateZ(var(--h)); animation: drop .65s cubic-bezier(.3, 1.35, .5, 1) both; animation-delay: calc(var(--n) * .12s + .3s)
+    }
+    .c b { position: absolute; left: 0; top: 100%; width: 100%; height: var(--h); background: var(--front); transform-origin: top; transform: rotateX(-90deg) }
+    .c u { position: absolute; left: 100%; top: 0; width: var(--h); height: 100%; background: var(--right); transform-origin: left; transform: rotateY(90deg) }
+    .i { --top: #7fd4ff; --front: #4aa6d6; --right: #2f7fae }
+    .m { --top: #6ee7b7; --front: #35b88a; --right: #1f8a66 }
+    .a { --top: #ffc15e; --front: #e08f1f; --right: #b36a10 }
+    @keyframes drop {
+      from { transform: translateZ(calc(var(--h) + var(--s) * 3.5)) }
+      to { transform: translateZ(var(--h)) }
+    }
+
+    /* SECTIONS */
+    section { padding: clamp(3.5rem, 9vw, 6.5rem) 0 }
+    h2 { font: 600 clamp(2rem, 5vw, 3rem)/1.05 var(--display); margin-bottom: 2rem; text-wrap: balance }
+    .play { background: var(--night-2) }
+    .steps { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 1.5rem }
+    .steps li { display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; align-items: start; counter-increment: s }
+    .steps li::before {
+      content: counter(s); display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 10px;
+      background: var(--ice); color: #0b2a3d; font: 600 1.5rem var(--display); box-shadow: 0 4px 0 #2f7fae
+    }
+    .steps strong { display: block; font-size: 1.2rem }
+    .steps span { color: var(--muted) }
+    .feat { list-style: none; padding: 0; display: grid; gap: 1.5rem 3rem }
+    .feat li { padding-left: 1rem; border-left: 4px solid var(--ice) }
+    .feat li:nth-child(3n+2) { border-color: var(--mint) }
+    .feat li:nth-child(3n) { border-color: var(--amber) }
+    .feat strong { display: block; font-size: 1.1rem }
+    .feat span { color: var(--muted) }
+    .final { background: linear-gradient(180deg, var(--night) 0%, #1d3470 100%) }
+    .final p { color: var(--muted); margin-bottom: 1.75rem; max-width: 30rem }
+    footer { padding: 2rem 0 calc(2rem + env(safe-area-inset-bottom)); color: var(--muted); font-size: .9rem; background: #0a1226 }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between }
+    footer a { text-underline-offset: 3px }
+
+    @media (min-width: 820px) {
+      .hero .wrap { grid-template-columns: 1.05fr .95fr; gap: 3rem }
+      .stage { order: 0 }
+      .play .wrap { display: grid; grid-template-columns: 1fr 1.2fr; gap: 4rem; align-items: start }
+      .play h2 { margin: 0 }
+      .feat { grid-template-columns: 1fr 1fr }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .c { animation: none }
+      html { scroll-behavior: auto }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="hero">
+    <div class="hero-bg"></div>
+    <!-- Put your gameplay clip next to this file as gameplay.webm.
+         If the file is missing, the navy background shows instead. -->
+    <video id="bgvid" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+      <source src="gameplay.webm" type="video/webm">
+    </video>
+
+    <div class="brand">
+      <div class="wrap"><b>Fit Cube</b><a href="#play">How to play</a></div>
+    </div>
+
+    <div class="wrap">
+      <div>
+        <h1>Every cube has a place.</h1>
+        <p class="lede">A relaxing 3D puzzle. Move the cubes, fill the grid and finish before the clock runs out.</p>
+        <a class="btn" data-play href="#">Get it on Google Play</a>
+        <small>Free to play</small>
+      </div>
+      <div class="stage" aria-hidden="true"><div class="board" id="board"></div></div>
+    </div>
+  </header>
+
+  <section class="play" id="play">
+    <div class="wrap">
+      <h2>Move. Fit. Finish.</h2>
+      <ol class="steps">
+        <li><div><strong>Move the cubes</strong><span>Drag each cube across the grid to where it belongs.</span></div></li>
+        <li><div><strong>Fill every space</strong><span>Every cube has to fit. Plan your moves so nothing gets stuck.</span></div></li>
+        <li><div><strong>Beat the clock</strong><span>The countdown keeps you moving. Solve the board in time to clear the level.</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What’s inside</h2>
+      <ul class="feat">
+        <li><strong>Simple, satisfying puzzles</strong><span>Easy to pick up, tricky to finish.</span></li>
+        <li><strong>A countdown on every board</strong><span>Quick decisions make the difference.</span></li>
+        <li><strong>Collect coins</strong><span>Earn them as you play and spend them in the store.</span></li>
+        <li><strong>Unlock cube skins</strong><span>Buy them with coins or watch a short video.</span></li>
+        <li><strong>Sound and haptics</strong><span>Crisp feedback you can switch off in settings.</span></li>
+        <li><strong>Runs smoothly</strong><span>Built for a wide range of Android phones.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Ready to fit them all?</h2>
+      <p>Download Fit Cube and see how many boards you can clear.</p>
+      <a class="btn" data-play href="#">Download Fit Cube</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 MapXStudio. All rights reserved.</span>
+      <a href="https://cooluser69.github.io/pp/">Privacy policy</a>
+    </div>
+  </footer>
+
+  <script>
+    var PLAY_URL = "https://play.google.com/store/apps/details?id=com.mapxstudio.fitcube";
+    document.querySelectorAll("[data-play]").forEach(function (a) { a.href = PLAY_URL; });
+
+    // Respect reduced motion: show the still background instead of playing the video.
+    var v = document.getElementById("bgvid");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); v.style.display = "none"; }
+    // Hide the video element cleanly if the file doesn't load.
+    v.addEventListener("error", function () { v.style.display = "none"; }, true);
+
+    // Decorative board: tile index -> cube colour; "t" marks an empty target slot.
+    var map = { 0: "i", 1: "i", 4: "i", 5: "m", 6: "m", 9: "a", 10: "a", 13: "a", 2: "t", 7: "t" };
+    var board = document.getElementById("board"), n = 0, html = "";
+    for (var k = 0; k < 16; k++) {
+      var c = map[k];
+      if (c === "t") html += '<div class="tile t"></div>';
+      else if (c) html += '<div class="tile"><i class="c ' + c + '" style="--n:' + (n++) + '"><b></b><u></u></i></div>';
+      else html += '<div class="tile"></div>';
+    }
+    board.innerHTML = html;
+  </script>
+</body>
+
+</html>
